@@ -65,7 +65,12 @@ impl SolarModel {
             + f64::from(t.minute()) / 60.0
             + f64::from(t.second()) / 3600.0
             + f64::from(t.timestamp_subsec_micros()) / 3_600_000_000.0;
-        let solar_hour = ut_hour + (self.longitude_deg / 15.0) + equation_of_time_hours(n);
+        // Wrap to [0, 24): a UTC-afternoon instant for an eastern-hemisphere
+        // site (e.g. NZ mornings) pushes solar_hour past 24, and an unwrapped
+        // hour angle is a full turn wrong — the sun's east/west branch
+        // mirrors and east/west-facing collectors simulate nonsense.
+        let solar_hour = (ut_hour + (self.longitude_deg / 15.0) + equation_of_time_hours(n))
+            .rem_euclid(24.0);
         let hour_angle_deg = (solar_hour - 12.0) * 15.0;
         let hour_angle_rad = hour_angle_deg.to_radians();
         let _ = lmst_rad;
